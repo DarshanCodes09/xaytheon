@@ -269,7 +269,7 @@ window.addEventListener('DOMContentLoaded', function() {
         var expandError = error.message || 'Failed to expand topic';
         setStatus(expandError, true);
         showErrorAlert(expandError, function() {
-          return onNodeClick(null, d);
+          onNodeClick(null, d);
         });
       }
     }
