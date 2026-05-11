@@ -22,6 +22,10 @@ window.addEventListener('DOMContentLoaded', function() {
   var limitInput = document.getElementById('ex-limit');
   var statusEl   = document.getElementById('ex-status');
   var clearBtn   = document.getElementById('ex-clear');
+  var errorAlertEl = document.getElementById('ex-error-alert');
+  var errorMessageEl = document.getElementById('ex-error-message');
+  var errorRetryBtn = document.getElementById('ex-error-retry');
+  var errorDismissBtn = document.getElementById('ex-error-dismiss');
 
   // The SVG element where D3 will draw the graph
   var svg = d3.select('#graph');
@@ -44,6 +48,7 @@ window.addEventListener('DOMContentLoaded', function() {
   var nodesById  = {};
   var linksArray = [];
   var linkSet    = {};
+  var lastFailedFetch = null;
 
 
   // ============================================================
@@ -54,6 +59,21 @@ window.addEventListener('DOMContentLoaded', function() {
     if (!statusEl) return;
     statusEl.textContent = message;
     statusEl.style.color = isError ? '#b91c1c' : '#111827';
+  }
+
+  function hideErrorAlert() {
+    if (!errorAlertEl) return;
+    errorAlertEl.hidden = true;
+  }
+
+  function showErrorAlert(message, retryFn) {
+    if (!errorAlertEl || !errorMessageEl) return;
+    errorMessageEl.textContent = message || 'Something went wrong while fetching data.';
+    lastFailedFetch = typeof retryFn === 'function' ? retryFn : null;
+    if (errorRetryBtn) {
+      errorRetryBtn.hidden = !lastFailedFetch;
+    }
+    errorAlertEl.hidden = false;
   }
 
   // Add a node to the graph (skips if it already exists)
@@ -228,6 +248,7 @@ window.addEventListener('DOMContentLoaded', function() {
     if (d.type === 'topic') {
       // Clicking a topic node fetches more repos related to that topic
       try {
+        hideErrorAlert();
         setStatus('Expanding topic "' + d.label + '"…');
         var repos = await fetchReposByTopic(d.label, langInput.value.trim(), 30);
 
@@ -245,7 +266,11 @@ window.addEventListener('DOMContentLoaded', function() {
         renderGraph();
 
       } catch (error) {
-        setStatus(error.message || 'Failed to expand topic', true);
+        var expandError = error.message || 'Failed to expand topic';
+        setStatus(expandError, true);
+        showErrorAlert(expandError, function() {
+          return onNodeClick(null, d);
+        });
       }
     }
   }
@@ -257,6 +282,8 @@ window.addEventListener('DOMContentLoaded', function() {
 
   // Start fresh: clear everything and load repos for a base topic
   async function startExploring() {
+    hideErrorAlert();
+
     // Reset all data
     nodesById  = {};
     linksArray = [];
@@ -286,7 +313,9 @@ window.addEventListener('DOMContentLoaded', function() {
       renderGraph();
 
     } catch (error) {
-      setStatus(error.message || 'Failed to load repos', true);
+      var loadError = error.message || 'Failed to load repos';
+      setStatus(loadError, true);
+      showErrorAlert(loadError, startExploring);
     }
   }
 
@@ -306,6 +335,19 @@ window.addEventListener('DOMContentLoaded', function() {
     limitInput.value  = '50';
     startExploring();
   });
+
+  if (errorDismissBtn) {
+    errorDismissBtn.addEventListener('click', function() {
+      hideErrorAlert();
+    });
+  }
+
+  if (errorRetryBtn) {
+    errorRetryBtn.addEventListener('click', function() {
+      if (!lastFailedFetch) return;
+      lastFailedFetch();
+    });
+  }
 
   // Load on page start
   startExploring();

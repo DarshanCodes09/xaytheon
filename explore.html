@@ -61,6 +61,14 @@
           <div id="ex-status" class="github-status" aria-live="polite"></div>
         </form>
 
+        <div id="ex-error-alert" class="explore-error-alert" role="alert" hidden>
+          <div id="ex-error-message"></div>
+          <div class="explore-error-actions">
+            <button id="ex-error-retry" class="btn btn-primary" type="button">Retry</button>
+            <button id="ex-error-dismiss" class="btn btn-outline" type="button" aria-label="Dismiss error alert">Dismiss</button>
+          </div>
+        </div>
+
         <!-- Graph card -->
         <div class="card" style="grid-column: 1 / -1;">
           <div class="card-header"><h3>Topic Map</h3></div>
